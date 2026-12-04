@@ -1,476 +1,573 @@
-# Java 8 (JDK 1.8) Features
+# Java 8 (JDK 1.8) Notes — Simple Language
 
-[Interfaces](#interfaces) | [Functional Programming](#functional-programming) | [Built-in Functional Interfaces](#built-in-functional-interfaces) | [Stream API](#stream-api) | [Optional](#optional-class) | [Date and Time API](#date-and-time-api) | [Final Summary](#final-summary)
-
----
-
-## Main Features
-
-Java 8 introduced major improvements in functional programming and API design.
-
-- interface static methods
-- interface default methods
-- functional interfaces
-- lambda expressions
-- built-in functional interfaces
-- stream API
-- optional class
-- java.time API
-- concurrent enhancements
+[Overview](#overview) | [Interface Methods](#interface-static--default-methods) | [Functional Interface & Lambda](#functional-interface--lambda-expression) | [Consumer, Predicate, Supplier & Function](#built-in-functional-interfaces) | [Stream API](#stream-api) | [Optional Class](#optional-class) | [Date & Time API](#date-and-time-api) | [Quick Revision](#quick-revision)
 
 ---
 
-## Interfaces
+## Overview
 
-### 1. Static methods in interface
+Java 8 (JDK 1.8) made Java code much shorter, cleaner, and faster to write.
 
-From Java 8, interfaces can have static methods.
+**Main Features in JDK 1.8:**
+
+- Interface `static` and `default` methods
+- Functional Interfaces (`@FunctionalInterface`)
+- Lambda Expressions (`->`) & Method References (`::`)
+- Built-in Functional Interfaces (`Consumer`, `Predicate`, `Supplier`, `Function`, `BiFunction`, `BinaryOperator`)
+- Stream API (working with collections easily)
+- `Optional` class (avoiding `NullPointerException`)
+- New Date & Time API (`java.time`)
+- Concurrent API improvements (`CompletableFuture`, `ConcurrentHashMap`)
+
+---
+
+## Interface `static` & `default` Methods
+
+Before Java 8, interfaces could only have abstract methods (methods without body). From Java 8 onward, interfaces can also have methods **with a body** using `static` or `default`.
+
+### 1. Interface with `static` Method
+
+- A `static` method inside an interface belongs to the interface itself.
+- Call it directly using `InterfaceName.methodName()` (cannot be overridden by child classes).
 
 ```java
 interface ABC {
     static void show() {
-        System.out.println("Static method in interface");
+        System.out.println("I am static show method from interface");
     }
 }
 
-public class Test {
+public class StaticInfApp {
     public static void main(String[] args) {
-        ABC.show();
+        ABC.show(); // called directly with interface name
     }
 }
 ```
 
-### 2. Default methods in interface
+### 2. Interface with `default` Method
 
-A default method provides a method body inside the interface.
+- A `default` method provides a ready-made method body inside the interface.
+- Any class implementing the interface automatically gets this method (and can optionally override it).
 
 ```java
 interface ABC {
     default void show() {
-        System.out.println("Default method in interface");
+        System.out.println("I am default show method from interface");
     }
 }
 
-class MNO implements ABC { }
+class MNO implements ABC {
+    // no need to override show(), inherits it automatically
+}
 
-public class Test {
+public class DefaultInfApp {
     public static void main(String[] args) {
-        new MNO().show();
+        MNO m = new MNO();
+        m.show();
     }
 }
 ```
 
-### Why were default methods added?
+### Why Did Java 8 Add `default` & `static` Methods to Interfaces?
 
-- to avoid breaking existing code in the Collection Framework
-- example: `Iterable.forEach()` was added in Java 8
-- otherwise, all implementing classes would need to override the new methods
-
-### Important interview point
-
-Default methods help in backward compatibility.
+In Java 8, Java wanted to add new methods like `forEach()` and `spliterator()` to the `Iterable` interface (parent of `List`, `Set`, etc.).
+- If they made `forEach()` abstract, **every** collection class (`ArrayList`, `HashSet`, `Vector`, custom user classes) would break until overridden everywhere!
+- By making `forEach()` a `default` method with a body inside the interface, all existing classes got the new feature automatically without breaking old code.
 
 ---
 
-## Functional Programming
+## Functional Interface & Lambda Expression
 
-### Functional interface
+### What is a Functional Interface?
 
-A functional interface has exactly one abstract method.
+A **Functional Interface** is an interface that has **only 1 abstract method**.
+- It can also have any number of `default` or `static` methods.
+- We use `@FunctionalInterface` annotation so the compiler checks that there is only one abstract method.
 
 ```java
 @FunctionalInterface
 interface Test {
-    void show();
+    void show(); // only 1 abstract method
+
+    default void display() {
+        System.out.println("Default method allowed");
+    }
+
+    static void info() {
+        System.out.println("Static method allowed");
+    }
 }
 ```
 
-A functional interface can also contain:
+**Why use a Functional Interface?**
+To write **Lambda Expressions**! (A lambda expression only works with a functional interface.)
 
-- default methods
-- static methods
+---
 
-### Why functional interfaces matter
+### Anonymous Inner Class vs Lambda Expression
 
-They are used for lambda expressions.
-
-### Lambda expression
-
-A lambda is a short form of an anonymous class.
-
-#### Syntax
-
-```java
-(parameter) -> expression
-```
-
-#### Example
+Before Java 8, to use an abstract class or interface without creating a separate child class file, we used an **Anonymous Inner Class**.
 
 ```java
 interface Test {
     void show();
 }
 
-public class Demo {
+// Old way: Anonymous Inner Class (lots of extra boilerplate code)
+public class AnonymousDemo {
     public static void main(String[] args) {
-        Test t = () -> System.out.println("Hello Lambda");
+        Test t = new Test() {
+            public void show() {
+                System.out.println("I am show method");
+            }
+        };
         t.show();
     }
 }
 ```
 
-#### Square example
+Notice how `new Test() { public void show() ... }` is extra repetitive code (called **boilerplate code**). A **Lambda Expression (`->`)** removes this extra code and keeps only `(parameters) -> { body }`.
 
-```java
-interface Square {
-    int getSquare(int no);
-}
+### Rules for Writing Lambda Expressions
 
-public class Demo {
-    public static void main(String[] args) {
-        Square s = (no) -> no * no;
-        System.out.println(s.getSquare(5));
-    }
-}
-```
+1. **Single line body:** You do **not** need `{ }` curly braces.
+   ```java
+   Test t = () -> System.out.println("I am show method");
+   t.show();
+   ```
 
-### Lambda with Runnable
+2. **Single line return:** You do **not** need to write the `return` keyword (or parameter types).
+   ```java
+   interface Square {
+       int getSquare(int no);
+   }
 
-```java
-public class TestApp {
-    public static void main(String[] args) {
-        Thread t = new Thread(() -> {
-            for (int i = 1; i <= 5; i++) {
-                System.out.println(i);
-            }
-        });
+   public class LambdaSquareDemo {
+       public static void main(String[] args) {
+           Square s = no -> no * no; // short & clean!
+           System.out.println("Square is " + s.getSquare(5)); // 25
+       }
+   }
+   ```
 
-        t.start();
-    }
-}
-```
+3. **Multiple lines:** Keep `{ }` braces and write `return` if the method returns a value.
 
-### Anonymous class vs lambda
+4. **Exceptions:** You do not need to write `throws` in a lambda expression.
 
-#### Anonymous class
+### Example: Creating a Thread Using Lambda
 
+**Old way (Anonymous Inner Class):**
 ```java
 Runnable r = new Runnable() {
     public void run() {
-        System.out.println("Thread running");
+        for (int i = 1; i <= 5; i++) {
+            System.out.println("I is " + i);
+        }
     }
 };
+new Thread(r).start();
 ```
 
-#### Lambda version
+**Java 8 way (Lambda Expression):**
+```java
+public class LambdaThreadDemo {
+    public static void main(String[] args) {
+        new Thread(() -> {
+            try {
+                for (int i = 1; i <= 5; i++) {
+                    System.out.println("I is " + i);
+                    Thread.sleep(500);
+                }
+            } catch (Exception ex) {
+                System.out.println("Error: " + ex);
+            }
+        }).start();
+    }
+}
+```
+
+### Method Reference (`::`) Shortcut
+
+When a lambda just calls one existing method, you can shorten it using `::`:
 
 ```java
-Runnable r = () -> System.out.println("Thread running");
+list.forEach(val -> System.out.println(val)); // Lambda
+list.forEach(System.out::println);            // Method Reference (even shorter!)
 ```
-
-### Important interview point
-
-Lambda expressions reduce boilerplate code and make Java more functional.
 
 ---
 
 ## Built-in Functional Interfaces
 
-Package: `java.util.function`
+Java 8 gives ready-made functional interfaces in **`java.util.function`** so you don't have to create your own interfaces every time.
 
-### 1. Consumer
+| Interface | Method | Takes Input? | Returns Output? | Simple Meaning |
+| --- | --- | --- | --- | --- |
+| `Consumer<T>` | `void accept(T t)` | Yes (1) | No (`void`) | Takes value and uses it (e.g., prints it) |
+| `Predicate<T>` | `boolean test(T t)` | Yes (1) | Yes (`boolean`) | Checks a condition (`true` / `false`) |
+| `Supplier<T>` | `T get()` | No | Yes (`T`) | Gives/supplies a value |
+| `Function<T, R>` | `R apply(T t)` | Yes (1) | Yes (`R`) | Converts input `T` to output `R` |
+| `BiFunction<T, U, R>` | `R apply(T t, U u)` | Yes (2) | Yes (`R`) | Takes 2 inputs, returns 1 output |
+| `BinaryOperator<T>` | `T apply(T a, T b)` | Yes (2 same type) | Yes (same type `T`) | Combines 2 values (e.g., `a + b`) |
 
-Consumer accepts an input and returns nothing.
+---
+
+### 1. `Consumer<T>` (Takes input, returns nothing)
+
+Main method: `void accept(T t)` (also has `andThen()`).
 
 ```java
-Consumer<Integer> c = x -> System.out.println(x);
-c.accept(10);
+import java.util.*;
+import java.util.function.Consumer;
+
+public class ConsumerDemo {
+    public static void main(String[] args) {
+        // 1. Direct use with Lambda
+        Consumer<Integer> cube = t -> System.out.println(t * t * t);
+        cube.accept(10); // 1000
+
+        // 2. Real use: List.forEach() takes a Consumer!
+        List<Integer> list = List.of(10, 20, 30, 40, 50);
+        list.forEach(val -> System.out.println(val));
+    }
+}
 ```
 
-Method:
+---
+
+### 2. `Predicate<T>` (Checks a condition → `true` / `false`)
+
+Main method: `boolean test(T t)`
+Helper methods: `and()`, `or()`, `negate()` (reverses `true` ↔ `false`), `isEqual()`.
 
 ```java
-void accept(T t)
+import java.util.function.Predicate;
+
+public class PredicateDemo {
+    public static void main(String[] args) {
+        // Check even or odd
+        Predicate<Integer> isEven = val -> val % 2 == 0;
+        System.out.println(isEven.test(10) ? "EVEN" : "ODD"); // EVEN
+
+        // Combine two conditions using and() -> check 10 <= val <= 20
+        Predicate<Integer> greaterThan10 = val -> val >= 10;
+        Predicate<Integer> lessThan20 = val -> val <= 20;
+        boolean inRange = greaterThan10.and(lessThan20).test(15);
+        System.out.println("Between 10 and 20: " + inRange); // true
+
+        // negate() -> opposite result (checks odd instead of even)
+        Predicate<Integer> isOdd = isEven.negate();
+        System.out.println("Is 11 odd? " + isOdd.test(11)); // true
+    }
+}
 ```
 
-Used mostly in `forEach()`.
+---
 
-### 2. Predicate
+### 3. `Supplier<T>` (No input, returns a value)
 
-Predicate checks a condition and returns true/false.
+Main method: `T get()`
 
 ```java
-Predicate<Integer> p = x -> x % 2 == 0;
-System.out.println(p.test(10)); // true
+import java.util.Date;
+import java.util.function.Supplier;
+
+public class SupplierDemo {
+    public static void main(String[] args) {
+        Supplier<Date> currentDate = () -> new Date();
+        System.out.println("Today: " + currentDate.get());
+    }
+}
 ```
 
-Methods:
+---
 
-- `and()`
-- `or()`
-- `negate()`
+### 4. `Function<T, R>` (Takes input `T`, returns output `R`)
 
-Example:
+Main method: `R apply(T t)`
+Chaining methods:
+- `f1.andThen(f2)` → runs `f1` first, then passes result to `f2`.
+- `f1.compose(f2)` → runs `f2` first, then passes result to `f1`.
 
 ```java
-Predicate<Integer> p = x -> x >= 10 && x <= 20;
-Predicate<Integer> p2 = p.negate();
+import java.util.function.Function;
+
+public class FunctionDemo {
+    public static void main(String[] args) {
+        Function<Integer, Integer> square = val -> val * val;
+        Function<Integer, Integer> halfIfBig = val -> (val > 1000) ? val / 2 : val;
+
+        // First square(100) = 10000, then halfIfBig(10000) = 5000
+        Integer result = square.andThen(halfIfBig).apply(100);
+        System.out.println("Result: " + result); // 5000
+    }
+}
 ```
 
-### 3. Supplier
-
-Supplier has no input and returns output.
+### 5. `BiFunction<T, U, R>` & `BinaryOperator<T>`
 
 ```java
-Supplier<Date> s = () -> new Date();
-System.out.println(s.get());
-```
+import java.util.function.*;
 
-Method:
+public class BiDemo {
+    public static void main(String[] args) {
+        BiFunction<Integer, Integer, String> addMsg = (a, b) -> "Sum = " + (a + b);
+        System.out.println(addMsg.apply(10, 20)); // Sum = 30
 
-```java
-T get()
-```
-
-### 4. Function
-
-Function takes an input and returns output.
-
-```java
-Function<Integer, Integer> f = x -> x * x;
-System.out.println(f.apply(5));
-```
-
-Method:
-
-```java
-R apply(T t)
-```
-
-`andThen()` can be used to chain functions.
-
-```java
-f.andThen(f2);
-```
-
-### 5. BiFunction
-
-BiFunction takes two inputs and returns one output.
-
-```java
-BiFunction<Integer, Integer, Integer> add = (a, b) -> a + b;
-```
-
-### 6. BinaryOperator
-
-BinaryOperator takes same type input and produces same type output.
-
-```java
-BinaryOperator<Integer> sum = (a, b) -> a + b;
+        BinaryOperator<Integer> add = (a, b) -> a + b;
+        System.out.println(add.apply(10, 20));    // 30
+    }
+}
 ```
 
 ---
 
 ## Stream API
 
-### What is Stream?
+### What is the Stream API?
 
-Stream API is used to process collection data in a functional style.
+**Stream API** (`java.util.stream`) is used to process data from collections (like `List` or `Set`) cleanly using filtering, transforming, sorting, and counting.
 
-### Why use Stream API?
+> **Important:** `java.util.stream.Stream` is completely different from `java.io` I/O Streams (which are used for reading/writing files).
 
-- no modification of original collection
-- faster processing
-- cleaner code
-- works well with lambda expressions
+### Why Use Stream API?
 
-### Intermediate operations
+- **Does NOT change the original list/collection** (creates a new result)
+- **Very short and readable code** using method chaining + lambdas
+- **Easy filtering, mapping, and calculations** without writing many loops
 
-These return a stream:
+### Two Types of Stream Operations
 
-- `map()`
-- `filter()`
-- `flatMap()`
-- `sorted()`
-- `distinct()`
+1. **Intermediate Operations** (return a new `Stream`, can be chained):
+   - `filter(Predicate)` — keeps elements matching a condition
+   - `map(Function)` — transforms each element
+   - `flatMap(Function)` — flattens nested lists (`List<List<T>>` → `Stream<T>`)
+   - `distinct()` — removes duplicates
+   - `sorted()` — sorts elements
+   - `peek()` — lets you inspect elements mid-stream (for debugging)
 
-### Terminal operations
-
-These produce the final result:
-
-- `forEach()`
-- `collect()`
-- `count()`
-- `reduce()`
-
-### Example: map()
-
-```java
-List.of(10, 20, 30)
-    .stream()
-    .map(x -> x * x)
-    .forEach(System.out::println);
-```
-
-### Example: filter()
-
-```java
-List.of(1, 2, 3, 4, 5)
-    .stream()
-    .filter(x -> x % 2 == 0)
-    .forEach(System.out::println);
-```
-
-### Example: filter + map
-
-```java
-List.of(1, 2, 3, 4, 5)
-    .stream()
-    .filter(x -> x % 2 == 0)
-    .map(x -> x * 10)
-    .forEach(System.out::println);
-```
-
-### Example: flatMap()
-
-```java
-List<List<Integer>> list = List.of(
-    List.of(1, 2, 3),
-    List.of(4, 5, 6)
-);
-
-list.stream()
-    .flatMap(l -> l.stream())
-    .forEach(System.out::println);
-```
-
-### Other useful stream methods
-
-```java
-list.stream().distinct();
-long c = list.stream().count();
-List<Integer> newList = list.stream().collect(Collectors.toList());
-int sum = list.stream().reduce(0, (a, b) -> a + b);
-
-list.stream().allMatch(x -> x < 100);
-list.stream().anyMatch(x -> x == 10);
-Optional<Integer> o = list.stream().filter(x -> x == 10).findFirst();
-```
-
-### Important interview point
-
-Stream API is used to process data declaratively and efficiently.
+2. **Terminal Operations** (produce the final result and close the stream):
+   - `forEach(Consumer)` — loops and prints/processes each item
+   - `collect(Collectors.toList())` — saves stream back into a `List` / `Set`
+   - `count()` — counts elements
+   - `reduce(init, BinaryOperator)` — combines all items into 1 single value (like sum)
+   - `allMatch(Predicate)` — `true` if **all** items match
+   - `anyMatch(Predicate)` — `true` if **at least one** item matches
+   - `findFirst()` — returns first element wrapped in `Optional`
 
 ---
 
-## Optional Class
+### Stream API Examples
 
-### Purpose
-
-It helps prevent `NullPointerException`.
-
-### Creation
+#### 1. `map()` — Find Square of Each Number
 
 ```java
-Optional.empty();
-Optional.of(value);
-Optional.ofNullable(value);
+import java.util.List;
+
+public class StreamMapDemo {
+    public static void main(String[] args) {
+        List.of(10, 20, 30, 40, 50)
+            .stream()
+            .map(val -> val * val)
+            .forEach(System.out::println);
+    }
+}
 ```
 
-### Common methods
+#### 2. `filter()` + `map()` — Keep Even Numbers and Multiply by 10
 
 ```java
-Optional<Integer> o = Optional.of(10);
-
-o.get();
-o.isPresent();
-o.ifPresent(System.out::println);
-o.orElse(0);
-o.orElseThrow(() -> new RuntimeException());
-o.map(String::toUpperCase);
-o.filter(x -> x % 2 == 0);
+List.of(1, 2, 3, 4, 5)
+    .stream()
+    .filter(val -> val % 2 == 0) // keeps 2, 4
+    .map(val -> val * 10)        // becomes 20, 40
+    .forEach(System.out::println);
 ```
 
-### Important interview point
+#### 3. `flatMap()` — Flatten Nested Lists Into One Stream
 
-`Optional` is used to handle nullable values more safely.
+```java
+List<List<Integer>> nested = List.of(
+    List.of(1, 2, 3),
+    List.of(4, 5, 6),
+    List.of(7, 8, 9)
+);
+
+nested.stream()
+      .flatMap(li -> li.stream())
+      .forEach(System.out::println); // prints 1 to 9
+```
+
+#### 4. `distinct()`, `count()`, and `collect()`
+
+```java
+import java.util.*;
+import java.util.stream.Collectors;
+
+public class StreamCollectDemo {
+    public static void main(String[] args) {
+        List<Integer> list = List.of(1, 2, 3, 2, 3, 4, 5, 6);
+
+        long uniqueCount = list.stream().distinct().count();
+        System.out.println("Unique count: " + uniqueCount); // 6
+
+        List<Integer> uniqueList = list.stream()
+                                       .distinct()
+                                       .collect(Collectors.toList());
+        System.out.println("Unique list: " + uniqueList);
+    }
+}
+```
+
+#### 5. `reduce()`, `allMatch()`, `anyMatch()`, and `findFirst()`
+
+```java
+import java.util.*;
+
+public class StreamTerminalDemo {
+    public static void main(String[] args) {
+        List<Integer> list = List.of(10, 20, 30, 40, 50);
+
+        // Sum of all elements using reduce()
+        int sum = list.stream().reduce(0, (a, b) -> a + b);
+        System.out.println("Sum: " + sum); // 150
+
+        // allMatch() -> true if ALL numbers <= 100
+        boolean allSmall = list.stream().allMatch(val -> val <= 100);
+        System.out.println("All <= 100? " + allSmall); // true
+
+        // anyMatch() -> true if ANY number > 45
+        boolean hasBig = list.stream().anyMatch(val -> val > 45);
+        System.out.println("Any > 45? " + hasBig); // true
+
+        // findFirst() -> safely find first matching number
+        Optional<Integer> found = list.stream().filter(val -> val == 20).findFirst();
+        System.out.println(found.isPresent() ? "Found: " + found.get() : "No data found");
+    }
+}
+```
+
+---
+
+## `Optional` Class
+
+### What is `Optional` and Why Use It?
+
+`Optional<T>` is a wrapper/box object introduced in Java 8 that **may or may not contain a value**.
+- Its main goal is to **avoid `NullPointerException`** cleanly without writing messy `if (obj != null)` checks everywhere.
+
+### 3 Ways to Create an `Optional`
+
+```java
+Optional<String> emptyOpt = Optional.empty();             // empty box
+Optional<String> nonNullOpt = Optional.of("abc");         // use ONLY when value is definitely NOT null
+Optional<String> safeOpt = Optional.ofNullable(strValue); // safe: works whether strValue is null or not
+```
+
+### Useful `Optional` Methods
+
+| Method | What It Does |
+| --- | --- |
+| `isPresent()` / `isEmpty()` | Checks if value is inside (`true`/`false`) |
+| `get()` | Gets the value (throws `NoSuchElementException` if empty — avoid calling without checking) |
+| `ifPresent(Consumer)` | Runs code only if a value is present |
+| `filter(Predicate)` | Keeps value only if condition matches, otherwise returns empty `Optional` |
+| `map(Function)` | Transforms the value inside if present |
+| `orElse(defaultVal)` | Returns value if present, otherwise returns `defaultVal` |
+| `orElseThrow(Supplier)` | Returns value if present, otherwise throws custom exception |
+
+### Example
+
+```java
+import java.util.Optional;
+
+public class OptionalDemo {
+    public static void main(String[] args) {
+        String name = null;
+        Optional<String> opt = Optional.ofNullable(name);
+
+        // Safe default value
+        System.out.println(opt.orElse("Guest")); // Guest
+
+        // Transform safely with map()
+        Optional<String> upper = Optional.of("abc").map(String::toUpperCase);
+        upper.ifPresent(System.out::println); // ABC
+
+        // Throw custom error if missing
+        try {
+            Integer even = Optional.of(11)
+                    .filter(val -> val % 2 == 0)
+                    .orElseThrow(() -> new RuntimeException("No even number found"));
+            System.out.println(even);
+        } catch (RuntimeException ex) {
+            System.out.println(ex.getMessage()); // No even number found
+        }
+    }
+}
+```
 
 ---
 
 ## Date and Time API
 
-Java 8 introduced the `java.time` package.
+Old Java date classes (`java.util.Date`, `Calendar`) were **mutable (not thread-safe)** and confusing for time zones. Java 8 added a clean, **immutable and thread-safe** API in **`java.time`**.
 
-### LocalDate
-
-```java
-LocalDate d = LocalDate.now();
-```
-
-### LocalTime
-
-```java
-LocalTime t = LocalTime.now();
-```
-
-### LocalDateTime
-
-```java
-LocalDateTime dt = LocalDateTime.now();
-```
-
-### ZonedDateTime
-
-```java
-ZonedDateTime z = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"));
-```
-
-### Period
-
-```java
-Period p = Period.between(date1, date2);
-p.getDays();
-```
-
----
-
-## Final Summary
-
-Java 8 introduced:
-
-- lambda expressions
-- functional interfaces
-- default and static methods in interfaces
-- built-in functional interfaces
-- stream API
-- optional class
-- date/time API
-
-### Quick revision
-
-| Feature | Purpose |
+| Class | Purpose |
 | --- | --- |
-| Default method | add new method without breaking existing implementation |
-| Static method | utility logic inside interface |
-| Functional interface | single abstract method interface |
-| Lambda expression | concise anonymous function |
-| Predicate | true/false condition |
-| Function | input to output |
-| Consumer | consume input, no return |
-| Supplier | provide output without input |
-| Stream API | process collections functionally |
-| Optional | handle null safely |
+| `LocalDate` | Date only (`YYYY-MM-DD`, no time) |
+| `LocalTime` | Time only (`HH:MM:SS`, no date) |
+| `LocalDateTime` | Both date and time (no time zone) |
+| `ZonedDateTime` | Date + time + time zone |
+| `Period` | Difference between two dates (years, months, days) |
+
+### Example
+
+```java
+import java.time.*;
+
+public class DateTimeDemo {
+    public static void main(String[] args) {
+        // 1. Date
+        LocalDate today = LocalDate.now();
+        LocalDate deliveryDate = LocalDate.of(2026, 12, 25);
+        System.out.println("Today: " + today + " | Delivery: " + deliveryDate);
+
+        // 2. Time
+        LocalTime nowTime = LocalTime.now();
+        LocalTime customTime = LocalTime.of(10, 30);
+        System.out.println("Time: " + nowTime + " | Custom: " + customTime);
+
+        // 3. Date + Time
+        LocalDateTime dt = LocalDateTime.now();
+        System.out.println("DateTime: " + dt);
+
+        // 4. Time Zone
+        ZonedDateTime indiaTime = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"));
+        System.out.println("India Time: " + indiaTime);
+
+        // 5. Difference between two dates
+        Period p = Period.between(today, deliveryDate);
+        System.out.println("Days difference: " + p.getDays());
+    }
+}
+```
+
+*(Note: Java 8 also improved concurrency in `java.util.concurrent` with `CompletableFuture` for async tasks and faster `ConcurrentHashMap`.)*
 
 ---
 
-## Final Notes
+## Quick Revision
 
-Java 8 is mainly known for functional programming features.
-
-- lambda replaces anonymous classes
-- functional interface enables lambda
-- stream API simplifies collection processing
-- optional avoids null-related errors
-- java.time is a modern replacement for date/time classes
-
-This is the clean, revision-friendly summary of Java 8 features.
+| Feature | One-Line Meaning |
+| --- | --- |
+| `default` method | Method with body in an interface (keeps old classes working when adding new methods) |
+| `static` method in interface | Helper method inside interface called as `InterfaceName.method()` |
+| Functional Interface | Interface with **only 1 abstract method** (`@FunctionalInterface`) |
+| Lambda Expression | Short form of anonymous inner class (`(args) -> body`) |
+| `Consumer<T>` | Takes input, returns nothing (`accept`, used in `forEach`) |
+| `Predicate<T>` | Takes input, returns `true`/`false` (`test`, used in `filter`) |
+| `Supplier<T>` | Takes nothing, returns value (`get`) |
+| `Function<T, R>` | Takes input, returns transformed output (`apply`, used in `map`) |
+| Stream API | Processes collections (`filter`, `map`, `flatMap`, `distinct`, `collect`, `reduce`) without changing original data |
+| `Optional<T>` | Safe container to prevent `NullPointerException` |
+| `java.time` | Immutable, thread-safe Date & Time API (`LocalDate`, `LocalTime`, `LocalDateTime`, `Period`) |

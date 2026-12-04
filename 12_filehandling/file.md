@@ -1,56 +1,55 @@
-# Java File Handling / I/O Streams
+# Java File Handling & I/O Streams
 
-[Basics](#basics) | [File Class](#file-class) | [Character Streams](#character-streams) | [Byte Streams](#byte-streams) | [Serialization](#serialization) | [Quick Revision](#quick-revision)
+[Basics](#basics) | [File Class](#file-class) | [Character Streams (Text)](#character-streams-text-format) | [Byte Streams (Binary)](#byte-streams-binary-format) | [Serialization & Deserialization](#serialization-and-deserialization) | [Modern NIO & Best Practices](#modern-java-nio--try-with-resources) | [Interview Questions](#interview-questions) | [Quick Revision](#quick-revision)
 
 ---
 
 ## Basics
 
-### What is I/O Stream?
+### What is an I/O Stream?
 
-An I/O stream is used to transfer data from one location to another.
+- **I/O** stands for **Input / Output**.
+- A **Stream** is a continuous flow of data used to transfer data from a source to a destination (files, keyboard, console, memory, network sockets).
+  - **Input Stream:** Reads data from a source into the Java program.
+  - **Output Stream:** Writes data from the Java program to a destination.
+- Java provides core I/O classes in the **`java.io`** package (and modern file APIs in **`java.nio.file`**).
 
-- Input Stream → reads data
-- Output Stream → writes data
+```text
+Source (File / Keyboard / Network) ──► Input Stream ──► Java Program ──► Output Stream ──► Destination (File / Console / Network)
+```
 
-Java provides the `java.io` package for file handling.
+### Text (Character) Streams vs Binary (Byte) Streams
 
-### Important interview point
-
-Streams are used to work with data from files, keyboards, network sockets, and memory.
+| Feature | Character Streams (`Reader` / `Writer`) | Byte Streams (`InputStream` / `OutputStream`) |
+| --- | --- | --- |
+| Unit of Data | 16-bit Unicode characters | 8-bit raw bytes |
+| Used For | Text files (`.txt`, `.csv`, `.json`, `.java`) | Binary files (images, audio, video, `.pdf`, `.exe`) |
+| Base Abstract Classes | `Reader`, `Writer` | `InputStream`, `OutputStream` |
 
 ---
 
-## File Class
+## `File` Class
 
-The `File` class is used to:
+The `java.io.File` class represents a **file or directory path** on the system.
 
-- access file/folder paths
-- create files and folders
-- check existence
-- list files and drives
-- get file size and disk space
+> **Important:** `File` is used for **path and metadata operations** (creating, deleting, checking existence, listing files/drives), **not** for reading or writing file contents.
 
-### Import
+### Common `File` Methods
 
-```java
-import java.io.*;
-```
+| Method | Return Type | Purpose |
+| --- | --- | --- |
+| `exists()` | `boolean` | Checks whether file or folder exists at the path |
+| `mkdir()` | `boolean` | Creates a single folder (parent folder must already exist) |
+| `mkdirs()` | `boolean` | Creates folder along with any missing parent folders |
+| `createNewFile()` | `boolean` | Creates a new empty file if it does not exist |
+| `isFile()` / `isDirectory()` | `boolean` | Checks if path is a file or a directory |
+| `length()` | `long` | Returns file size in **bytes** |
+| `delete()` | `boolean` | Deletes a file or empty directory |
+| `list()` / `listFiles()` | `String[]` / `File[]` | Lists file/folder names or `File` objects inside a directory |
+| `File.listRoots()` | `File[]` (static) | Returns available system drives / root partitions |
+| `getTotalSpace()` / `getFreeSpace()` | `long` | Returns total or free partition space in **bytes** (`1 GB = 1024³ = 1,073,741,824 bytes`) |
 
-### Important methods
-
-| Method | Description |
-| --- | --- |
-| `exists()` | checks whether file/folder exists |
-| `mkdir()` | creates a single folder |
-| `mkdirs()` | creates multiple folders |
-| `createNewFile()` | creates a new file |
-| `listRoots()` | gets available drives |
-| `getTotalSpace()` | returns total storage |
-| `getFreeSpace()` | returns free storage |
-| `length()` | returns file size in bytes |
-
-### Example: get list of drives
+### 1. Get List of System Drives & Storage Space
 
 ```java
 import java.io.*;
@@ -58,59 +57,50 @@ import java.io.*;
 public class DriveListApplication {
     public static void main(String[] args) {
         File[] drives = File.listRoots();
-
         for (File drive : drives) {
-            long total = drive.getTotalSpace();
-            long free = drive.getFreeSpace();
-
-            System.out.println(
-                drive + " Total: " +
-                (total / 1073741824) + " GB | Free: " +
-                (free / 1073741824) + " GB"
-            );
+            long totalBytes = drive.getTotalSpace();
+            long freeBytes = drive.getFreeSpace();
+            System.out.println(drive + "\tTotal: " + (totalBytes / 1073741824)
+                    + " GB\tFree: " + (freeBytes / 1073741824) + " GB");
         }
     }
 }
 ```
 
-### Example: create folder
+### 2. Create a Folder (`mkdir` / `mkdirs`)
 
 ```java
 import java.io.*;
 
 public class CreateFolderApplication {
     public static void main(String[] args) {
-        File f = new File("D:\\demo");
-
+        File f = new File("D:\\aug2025\\demofile123");
         if (f.exists()) {
             System.out.println("Folder already exists");
         } else {
-            boolean created = f.mkdir();
-
+            boolean created = f.mkdirs(); // mkdirs() creates parent folders too if missing
             if (created) {
-                System.out.println("Folder created");
+                System.out.println("Folder created successfully");
             } else {
-                System.out.println("Not created");
+                System.out.println("Could not create folder");
             }
         }
     }
 }
 ```
 
-### Example: create file
+### 3. Create a File (`createNewFile`)
 
 ```java
 import java.io.*;
 
 public class CreateFileApplication {
-    public static void main(String[] args) throws Exception {
-        File f = new File("D:\\demo\\resume.txt");
-
+    public static void main(String[] args) throws IOException {
+        File f = new File("D:\\aug2025\\demofile\\resume.txt");
         if (f.exists()) {
-            System.out.println("File already exists");
+            System.out.println("File is already present");
         } else {
             boolean created = f.createNewFile();
-
             if (created) {
                 System.out.println("File created");
             } else {
@@ -121,376 +111,447 @@ public class CreateFileApplication {
 }
 ```
 
-### Important interview point
+---
 
-`File` is used for file metadata and path operations, not for reading or writing data.
+## Character Streams (Text Format)
+
+Used when working with **text data** (`.txt`, `.csv`, `.log`, `.doc` text, source files). Class names end with **`Writer`** or **`Reader`**.
+
+### Hierarchy of `Writer` and `Reader`
+
+```text
+java.io.Writer (abstract)                  java.io.Reader (abstract)
+├── OutputStreamWriter                     ├── InputStreamReader
+│   └── FileWriter                         │   └── FileReader
+├── BufferedWriter                         ├── BufferedReader
+├── PrintWriter                            └── StringReader / CharArrayReader
+└── StringWriter / CharArrayWriter
+```
 
 ---
 
-## Character Streams
+### `Writer` Class Methods
 
-Character streams are used for text data such as:
-
-- `.txt`
-- `.csv`
-- source code
-- character-based content
-
-Main classes:
-
-- `Writer`
-- `Reader`
-
-### Writer class methods
-
-| Method | Use |
+| Method | Description |
 | --- | --- |
-| `write(int)` | writes one character |
-| `write(char[])` | writes character array |
-| `write(String)` | writes a string |
-| `append()` | adds at the end |
-| `flush()` | clears the buffer |
-| `close()` | closes the stream |
+| `void write(int c)` | Writes a single character |
+| `void write(char[] cbuf)` | Writes an entire character array |
+| `void write(char[] cbuf, int offset, int len)` | Writes `len` characters starting from index `offset` |
+| `void write(String str)` | Writes a `String` |
+| `void write(String str, int offset, int len)` | Writes `len` characters of `str` starting at `offset` |
+| `Writer append(CharSequence csq)` | Appends a `CharSequence` (`String`, `StringBuilder`) |
+| `Writer append(CharSequence csq, int start, int end)` | Appends slice `[start, end)` of `csq` |
+| `Writer append(char c)` | Appends a single character |
+| `void flush()` | Flushes buffered characters immediately to the destination |
+| `void close()` | Flushes and closes the stream |
 
-### FileWriter
+---
 
-`FileWriter` is used to write character/text data.
+### `FileWriter` Class
 
-- Write mode: overwrites old content
-- Append mode: adds new content at the end
+`FileWriter` writes character/text data directly to a file. It supports two modes:
 
-### Example: write text with FileWriter
+- **Write Mode (`append = false`, default):** Creates the file if missing; if it already exists, **deletes/overwrites** previous content and writes new data.
+- **Append Mode (`append = true`):** Creates the file if missing; if it already exists, **keeps previous data** and appends new data at the end.
+
+#### `FileWriter` Constructors
+
+- `FileWriter(String path)` — write mode
+- `FileWriter(File file)` — write mode
+- `FileWriter(String path, boolean append)` — `true` for append mode, `false` for write mode
+- `FileWriter(File file, boolean append)` — `true` for append mode, `false` for write mode
+
+#### Example: Writing Text Using `FileWriter`
 
 ```java
 import java.io.*;
 import java.util.Scanner;
 
 public class SaveFileApplication {
-    public static void main(String[] args) throws Exception {
-        FileWriter fw = new FileWriter("D:\\demo\\first.txt", true);
+    public static void main(String[] args) throws IOException {
+        try (FileWriter fw = new FileWriter("D:\\aug2025\\demofile\\first.txt", true);
+             Scanner sc = new Scanner(System.in)) {
 
-        Scanner sc = new Scanner(System.in);
-        System.out.println("Enter data:");
-        String data = sc.nextLine();
-
-        fw.write(data);
-        fw.close();
-
-        System.out.println("Saved successfully");
+            System.out.println("Enter data in file:");
+            String data = sc.nextLine();
+            fw.write(data);
+            System.out.println("Data Saved Successfully!");
+        }
     }
 }
 ```
 
-### BufferedWriter
+---
 
-`BufferedWriter` writes data line by line and is more efficient than `FileWriter`.
+### `BufferedWriter` Class
+
+`FileWriter` writes everything on the same line unless you manually add `\n`. **`BufferedWriter`** wraps a `Writer`, buffers characters in memory for higher performance, and provides **`newLine()`** to write a platform-independent newline.
+
+**Constructor:** `BufferedWriter(Writer out)`
 
 ```java
 import java.io.*;
 import java.util.Scanner;
 
-public class SaveFileApplication {
-    public static void main(String[] args) throws Exception {
-        FileWriter fw = new FileWriter("D:\\demo\\second.txt", true);
-        BufferedWriter bw = new BufferedWriter(fw);
+public class BufferedWriteApp {
+    public static void main(String[] args) throws IOException {
+        try (FileWriter fw = new FileWriter("D:\\aug2025\\demofile\\second.txt", true);
+             BufferedWriter bw = new BufferedWriter(fw);
+             Scanner sc = new Scanner(System.in)) {
 
-        Scanner sc = new Scanner(System.in);
-        System.out.println("Enter data:");
-        String data = sc.nextLine();
-
-        bw.write(data);
-        bw.newLine();
-        bw.close();
-
-        System.out.println("Saved");
-    }
-}
-```
-
-### Reader class methods
-
-| Method | Use |
-| --- | --- |
-| `read()` | reads one character |
-| `read(char[])` | reads data into a char array |
-| `read(char[], off, len)` | reads a specific number of characters |
-
-### FileReader
-
-`FileReader` reads character data from a file.
-
-```java
-import java.io.*;
-
-public class ReadFileApp {
-    public static void main(String[] args) throws Exception {
-        FileReader fr = new FileReader("D:\\demo\\second.txt");
-
-        int data;
-        while ((data = fr.read()) != -1) {
-            System.out.print((char) data);
+            System.out.println("Enter data in file:");
+            String data = sc.nextLine();
+            bw.write(data);
+            bw.newLine();
+            System.out.println("Data Saved Successfully!");
         }
-
-        fr.close();
     }
 }
 ```
-
-### BufferedReader
-
-`BufferedReader` reads a file line by line using `readLine()`.
-
-```java
-import java.io.*;
-
-public class ReadFileApp {
-    public static void main(String[] args) throws Exception {
-        BufferedReader br = new BufferedReader(
-            new FileReader("D:\\demo\\second.txt")
-        );
-
-        String line;
-        while ((line = br.readLine()) != null) {
-            System.out.println(line);
-        }
-
-        br.close();
-    }
-}
-```
-
-### Important interview point
-
-`BufferedReader` is better for reading text line by line, while `FileReader` is lower-level character reading.
 
 ---
 
-## Byte Streams
+### `Reader` Class Methods
 
-Byte streams are used for binary data such as:
+| Method | Description |
+| --- | --- |
+| `int read()` | Reads a single character (`0`–`65535`); returns **`-1`** at end of file (EOF) |
+| `int read(char[] cbuf)` | Reads characters into `cbuf`, returns count read, or **`-1`** at EOF |
+| `int read(char[] cbuf, int offset, int len)` | Reads up to `len` characters into `cbuf` starting at index `offset` |
+| `void close()` | Closes the reader |
 
-- image files
-- audio files
-- video files
-- PDF files
-- executable files
+---
 
-Main classes:
+### `FileReader` Class
 
-- `OutputStream`
-- `InputStream`
+Reads character data from a file.
 
-### OutputStream
+**Constructors:**
+- `FileReader(String path)`
+- `FileReader(File file)`
 
-Used to write byte data.
+#### Example 1: Read Character by Character
 
-Methods:
+```java
+import java.io.*;
 
-- `write(int)`
-- `write(byte[])`
-- `flush()`
-- `close()`
+public class ReadCharApp {
+    public static void main(String[] args) throws IOException {
+        try (FileReader fr = new FileReader("D:\\aug2025\\demofile\\second.txt")) {
+            int data;
+            while ((data = fr.read()) != -1) {
+                System.out.print((char) data);
+            }
+        }
+    }
+}
+```
 
-### FileOutputStream
+#### Example 2: Read Into a `char[]` Buffer (All or Offset/Length)
 
-Writes byte data to a file.
+```java
+import java.io.*;
+
+public class ReadBufferApp {
+    public static void main(String[] args) throws IOException {
+        File file = new File("D:\\aug2025\\demofile\\second.txt");
+        try (FileReader fr = new FileReader(file)) {
+            char[] ch = new char[(int) file.length()];
+            int count = fr.read(ch); // or fr.read(ch, 0, 10) for up to 10 chars
+            for (int i = 0; i < count; i++) {
+                System.out.print(ch[i]);
+            }
+        }
+    }
+}
+```
+
+---
+
+### `BufferedReader` Class
+
+Wraps a `Reader` and reads text efficiently **line by line** using **`String readLine()`**, which returns **`null`** when the end of the file is reached.
+
+**Constructor:** `BufferedReader(Reader in)`
+
+```java
+import java.io.*;
+
+public class BufferedReadApp {
+    public static void main(String[] args) throws Exception {
+        try (BufferedReader br = new BufferedReader(
+                new FileReader("D:\\aug2025\\demofile\\second.txt"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                System.out.println(line);
+            }
+        }
+    }
+}
+```
+
+---
+
+## Byte Streams (Binary Format)
+
+Used for **binary files** (images, audio, video, PDFs, serialized objects, raw bytes). Class names end with **`OutputStream`** or **`InputStream`**.
+
+### Hierarchy of `OutputStream` and `InputStream`
+
+```text
+java.io.OutputStream (abstract)            java.io.InputStream (abstract)
+├── FileOutputStream                       ├── FileInputStream
+├── BufferedOutputStream                   ├── BufferedInputStream
+├── ObjectOutputStream                     ├── ObjectInputStream
+├── DataOutputStream                       ├── DataInputStream
+└── ByteArrayOutputStream                  └── ByteArrayInputStream
+```
+
+---
+
+### `OutputStream` Methods & `FileOutputStream`
+
+| Method | Description |
+| --- | --- |
+| `void write(int b)` | Writes a single byte |
+| `void write(byte[] b)` | Writes an entire byte array |
+| `void write(byte[] b, int off, int len)` | Writes `len` bytes from `b` starting at `off` |
+| `void flush()` | Flushes buffered output bytes |
+| `void close()` | Closes the stream |
+
+**`FileOutputStream` Constructors:**
+- `FileOutputStream(String path)`
+- `FileOutputStream(File file)`
+- `FileOutputStream(String path, boolean append)`
+- `FileOutputStream(File file, boolean append)`
+
+#### Example: Writing Bytes with `FileOutputStream`
 
 ```java
 import java.io.*;
 import java.util.Scanner;
 
 public class StreamApplication {
-    public static void main(String[] args) throws Exception {
-        FileOutputStream fout = new FileOutputStream("D:\\demo\\sample.txt");
+    public static void main(String[] args) throws IOException {
+        try (FileOutputStream fout = new FileOutputStream("D:\\aug2025\\demofile\\sdemo.txt");
+             Scanner sc = new Scanner(System.in)) {
 
-        Scanner sc = new Scanner(System.in);
-        System.out.println("Enter data:");
-        String data = sc.nextLine();
-
-        byte[] b = data.getBytes();
-        fout.write(b);
-        fout.close();
-
-        System.out.println("Saved");
+            System.out.println("Enter data in file:");
+            String data = sc.nextLine();
+            byte[] b = data.getBytes();
+            fout.write(b);
+            System.out.println("Data saved successfully!");
+        }
     }
 }
 ```
 
-### InputStream
+---
 
-Used to read byte data.
+### `InputStream` Methods & `FileInputStream`
 
-Methods:
+| Method | Description |
+| --- | --- |
+| `int read()` | Reads one byte (`0`–`255`); returns **`-1`** at EOF |
+| `int read(byte[] b)` | Reads bytes into `b`, returns count read, or **`-1`** at EOF |
+| `int read(byte[] b, int offset, int length)` | Reads up to `length` bytes into `b` starting at index `offset` |
+| `byte[] readAllBytes()` *(Java 9+)* | Reads all remaining bytes into a `byte[]` |
+| `byte[] readNBytes(int len)` *(Java 9+)* | Reads up to `len` bytes into a `byte[]` |
 
-- `read()`
-- `read(byte[])`
-- `readAllBytes()`
-- `readNBytes()`
-
-### FileInputStream
+#### Example: Reading Bytes with `FileInputStream`
 
 ```java
 import java.io.*;
 
 public class ReadStreamApp {
-    public static void main(String[] args) throws Exception {
-        FileInputStream fin = new FileInputStream("D:\\demo\\sample.txt");
-
-        int data;
-        while ((data = fin.read()) != -1) {
-            System.out.print((char) data);
+    public static void main(String[] args) throws IOException {
+        try (FileInputStream fin = new FileInputStream("D:\\aug2025\\demofile\\sdemo.txt")) {
+            int data;
+            while ((data = fin.read()) != -1) {
+                System.out.print((char) data);
+            }
         }
-
-        fin.close();
     }
 }
 ```
 
-### Example: copy a file
+#### Example: Copy an Image / Binary File
 
 ```java
 import java.io.*;
 
-public class CopyFileApp {
-    public static void main(String[] args) throws Exception {
-        FileInputStream fin = new FileInputStream("D:\\a.png");
-        FileOutputStream fout = new FileOutputStream("D:\\copy.png");
+public class CopyImageApp {
+    public static void main(String[] args) throws IOException {
+        try (FileInputStream fin = new FileInputStream("D:\\JULY-2025\\a.png");
+             FileOutputStream fout = new FileOutputStream("D:\\aug2025\\a.png")) {
 
-        int data;
-        while ((data = fin.read()) != -1) {
-            fout.write(data);
+            byte[] buffer = new byte[4096]; // buffered copy is much faster than 1 byte at a time
+            int bytesRead;
+            while ((bytesRead = fin.read(buffer)) != -1) {
+                fout.write(buffer, 0, bytesRead);
+            }
+            System.out.println("Image copied successfully!");
         }
-
-        fin.close();
-        fout.close();
-
-        System.out.println("Copied");
     }
 }
 ```
-
-### Important interview point
-
-Character streams are for text; byte streams are for binary data.
 
 ---
 
-## Serialization
+## Serialization and Deserialization
 
-Serialization means converting an object into a byte stream so it can be saved in a file or sent over a network.
+### What is Serialization?
 
-To serialize an object, the class must implement:
+**Serialization** is the process of converting a Java object's state into a **byte stream** so it can be saved to a file, stored in a database/cache, or sent over a network.
 
-```java
-Serializable
-```
+**Deserialization** is the reverse process: reconstructing the Java object back from that byte stream.
 
-`Serializable` is a marker interface, meaning it has no methods.
+### Requirements for Serialization
 
-### Serialization example
+1. The class must implement **`java.io.Serializable`** — a **marker interface** (contains zero methods) that signals to the JVM that the class's objects may be serialized. (Otherwise `NotSerializableException` is thrown.)
+2. Recommended: declare `private static final long serialVersionUID = 1L;` so class version mismatches don't cause `InvalidClassException`.
+3. Use **`ObjectOutputStream`** (`writeObject(obj)`) for serialization and **`ObjectInputStream`** (`readObject()`) for deserialization.
+
+### Complete Serialization & Deserialization Example
 
 ```java
 import java.io.*;
 
 class Employee implements Serializable {
-    int id;
-    String name;
-    int sal;
+    private static final long serialVersionUID = 1L;
+
+    private int id;
+    private String name;
+    private long sal;
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public long getSal() { return sal; }
+    public void setSal(long sal) { this.sal = sal; }
 }
 
-public class SerializeApplication {
+public class SerializeDeserializeApp {
     public static void main(String[] args) throws Exception {
+        String path = "D:\\aug2025\\empstr.txt";
+
+        // 1. Serialization
         Employee emp = new Employee();
-        emp.id = 1;
-        emp.name = "ABC";
-        emp.sal = 10000;
+        emp.setId(1);
+        emp.setName("ABC");
+        emp.setSal(10000L);
 
-        ObjectOutputStream out = new ObjectOutputStream(
-            new FileOutputStream("D:\\emp.txt")
-        );
+        try (ObjectOutputStream oout = new ObjectOutputStream(new FileOutputStream(path))) {
+            oout.writeObject(emp);
+            System.out.println("Object serialized!");
+        }
 
-        out.writeObject(emp);
-        out.close();
+        // 2. Deserialization
+        try (ObjectInputStream oin = new ObjectInputStream(new FileInputStream(path))) {
+            Object obj = oin.readObject();
+            if (obj instanceof Employee loaded) {
+                System.out.println(loaded.getId() + "\t" + loaded.getName() + "\t" + loaded.getSal());
+            }
+        }
     }
 }
 ```
 
-### Deserialization
+### `transient` (and `static`) Fields
 
-Deserialization is the reverse process: reading an object back from a file or stream.
+- **`transient`** is a modifier that **excludes a field from serialization** (e.g., passwords, OTPs, derived fields).
+- When deserialized, a `transient` field gets its default value (`null` for objects, `0` for numbers, `false` for `boolean`).
+- **`static` fields** also are **not** serialized because they belong to the class, not an individual object instance.
 
 ```java
-import java.io.*;
+class UserAccount implements Serializable {
+    private static final long serialVersionUID = 1L;
 
-class Employee implements Serializable {
-    int id;
-    String name;
-    int sal;
+    private int id;
+    private transient String password; // skipped during serialization -> null when deserialized
 }
+```
 
-public class DeserializeApplication {
-    public static void main(String[] args) throws Exception {
-        ObjectInputStream in = new ObjectInputStream(
-            new FileInputStream("D:\\emp.txt")
-        );
+---
 
-        Employee emp = (Employee) in.readObject();
-        System.out.println(emp.id + " " + emp.name + " " + emp.sal);
-        in.close();
+## Modern Java NIO & Try-with-Resources
+
+### Try-with-Resources (Java 7+)
+
+Always open streams inside `try (...)` so Java closes them automatically (all streams implement `AutoCloseable`), preventing file descriptor leaks.
+
+### `java.nio.file` (`Path` & `Files`, Java 11+)
+
+For modern Java projects, `Files` makes simple file operations one-liners:
+
+```java
+import java.nio.file.*;
+import java.io.IOException;
+
+public class NioFileDemo {
+    public static void main(String[] args) throws IOException {
+        Path path = Path.of("demo.txt");
+
+        // Write string to file
+        Files.writeString(path, "Hello Java NIO!\n");
+
+        // Append string to file
+        Files.writeString(path, "Second line\n", StandardOpenOption.APPEND);
+
+        // Read entire file as String
+        String content = Files.readString(path);
+        System.out.println(content);
     }
 }
 ```
 
-### Transient keyword
+---
 
-`transient` prevents a variable from being serialized.
+## Interview Questions
 
-```java
-class Employee implements Serializable {
-    int id;
-    transient String password;
-}
-```
+### Q1. What is the difference between Byte Streams and Character Streams?
 
-If an object is serialized, the `password` field will not be stored.
+Byte streams (`InputStream`, `OutputStream`) read/write 8-bit raw bytes and are used for binary data (images, PDFs, audio). Character streams (`Reader`, `Writer`) handle 16-bit Unicode characters and are used for text files.
 
-### Important interview point
+### Q2. Why use `BufferedReader` / `BufferedWriter` over `FileReader` / `FileWriter`?
 
-Only non-transient, serializable fields are saved during object serialization.
+`FileReader` and `FileWriter` interact directly with the disk per character/call. `BufferedReader` and `BufferedWriter` use an internal memory buffer (dramatically reducing disk I/O) and add convenient line methods (`readLine()` and `newLine()`).
+
+### Q3. What is the difference between `mkdir()` and `mkdirs()`?
+
+`mkdir()` creates only a single directory and fails if parent directories do not exist. `mkdirs()` creates the target directory along with any missing parent directories.
+
+### Q4. What does `read()` return at the end of a file vs `readLine()`?
+
+- `InputStream.read()` and `Reader.read()` return **`-1`** at end of file.
+- `BufferedReader.readLine()` returns **`null`** at end of file.
+
+### Q5. What is a Marker Interface? Give an example.
+
+A marker interface has no methods or fields and conveys metadata to the JVM/compiler. Example: `java.io.Serializable` marks a class as eligible for serialization.
+
+### Q6. What is the `transient` keyword in Java?
+
+`transient` prevents a field from being saved during serialization. Upon deserialization, `transient` fields revert to their default values (`null`, `0`, `false`).
+
+### Q7. What is `serialVersionUID`?
+
+It is a version identifier used during deserialization to verify that the sender and receiver have compatible versions of the serialized class. If they don't match, `InvalidClassException` is thrown.
 
 ---
 
 ## Quick Revision
 
-| Class | Purpose |
-| --- | --- |
-| `File` | manages files and folders |
-| `FileWriter` | writes text data |
-| `BufferedWriter` | writes text efficiently line by line |
-| `FileReader` | reads text data |
-| `BufferedReader` | reads text line by line |
-| `FileOutputStream` | writes byte data |
-| `FileInputStream` | reads byte data |
-| `ObjectOutputStream` | serializes objects |
-| `ObjectInputStream` | deserializes objects |
-
-### Summary
-
-- `File` manages file/folder metadata.
-- Character streams handle text.
-- Byte streams handle binary data.
-- `Serializable` is required for object serialization.
-- `transient` skips fields during serialization.
-
----
-
-## Final exam tip
-
-Before answering any Java file-handling question, first identify:
-
-- text vs binary data
-- read vs write operation
-- character stream vs byte stream
-- object serialization requirement
-
-This helps you choose the correct class quickly in exams and interviews.
+| Class | Category | Primary Purpose |
+| --- | --- | --- |
+| `File` | Metadata / Path | Manage paths, files, directories, and drives |
+| `FileWriter` / `BufferedWriter` | Character Output | Write text (`append=true` to append; `newLine()` for newline) |
+| `FileReader` / `BufferedReader` | Character Input | Read text (`read()` → `-1`; `readLine()` → `null`) |
+| `FileOutputStream` | Byte Output | Write binary/byte data |
+| `FileInputStream` | Byte Input | Read binary/byte data (`readAllBytes()`, `read()`) |
+| `ObjectOutputStream` | Serialization | Convert `Serializable` object → byte stream (`writeObject()`) |
+| `ObjectInputStream` | Deserialization | Convert byte stream → object (`readObject()`) |
+| `Files` & `Path` (`java.nio.file`) | Modern NIO | Concise modern file reading/writing (`Files.readString`, `Files.writeString`) |

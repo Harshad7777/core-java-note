@@ -1,4 +1,98 @@
-# String Programs in Java
+# String Notes & Programs in Java
+
+[String Key Points](#string-key-points) | [Code Links](#code-links)
+
+## String Key Points
+
+### 1. What is `String` in Java?
+
+- `String` is a **`final` class** in `java.lang` package representing a sequence of characters.
+- It implements `Serializable`, `Comparable<String>`, and `CharSequence`.
+- A `String` object is **immutable** — once created, its value cannot be changed.
+- From **Java 9+**, `String` stores characters internally in a `byte[]` with an encoding flag (Compact Strings) instead of `char[]` to save memory.
+
+---
+
+### 2. Ways to Create a `String` & String Constant Pool (SCP)
+
+1. **Using String Literal** (Recommended):
+   ```java
+   String s1 = "Java";
+   String s2 = "Java"; // Reuses same object from SCP (s1 == s2 is true)
+   ```
+   - Stored in the **String Constant Pool (SCP)** inside the Heap memory.
+   - If the literal already exists in SCP, no new object is created.
+
+2. **Using `new` Keyword**:
+   ```java
+   String s3 = new String("Java"); // Creates new object in Heap (s1 == s3 is false)
+   ```
+   - Always creates a **new object in Heap** memory (and adds `"Java"` to SCP if not already present).
+
+3. **`intern()` Method**:
+   - `s3.intern()` returns the reference from SCP (adding the string to SCP if not already there), so `s1 == s3.intern()` is `true`.
+
+---
+
+### 3. Why is `String` Immutable?
+
+Any modification (like `concat()`, `toUpperCase()`, `replace()`) creates a **new `String` object** instead of altering the original:
+
+```java
+String s = "Hello";
+s.concat(" World");
+System.out.println(s); // Still "Hello" (result wasn't reassigned)
+```
+
+**Reasons for Immutability:**
+- **String Pool Safety:** Multiple references can safely share `"Java"` in SCP without one variable corrupting another's value.
+- **Security:** Strings hold sensitive config like DB URLs, usernames, file paths, and class names.
+- **Thread Safety:** Immutable objects are naturally thread-safe without synchronization.
+- **HashCode Caching:** `String` caches its `hashCode()`, making it fast and reliable as a `HashMap` / `HashSet` key.
+
+---
+
+### 4. `==` vs `.equals()` vs `.compareTo()`
+
+| Comparison | Checks | Example (`"Java"` vs `new String("Java")`) |
+| --- | --- | --- |
+| `s1 == s2` | Memory reference (address) | `false` |
+| `s1.equals(s2)` | Exact character content (case-sensitive) | `true` |
+| `s1.equalsIgnoreCase(s2)` | Content ignoring case | `true` |
+| `s1.compareTo(s2)` | Lexicographical order (`<0`, `0`, `>0`) | `0` |
+
+---
+
+### 5. `String` vs `StringBuilder` vs `StringBuffer`
+
+| Feature | `String` | `StringBuilder` | `StringBuffer` |
+| --- | --- | --- | --- |
+| Mutability | Immutable | Mutable | Mutable |
+| Thread Safety | Thread-safe | Not thread-safe | Thread-safe (synchronized) |
+| Performance | Slow on repeated concat | Fastest | Slower than `StringBuilder` |
+| Storage | SCP / Heap | Heap | Heap |
+| Use Case | Fixed text, Map keys | Single-threaded loops/edits | Multi-threaded edits |
+
+---
+
+### 6. Essential `String` Methods
+
+- **Length & Access:** `length()`, `charAt(int index)`, `toCharArray()`
+- **Searching:** `indexOf(...)`, `lastIndexOf(...)`, `contains(...)`, `startsWith(...)`, `endsWith(...)`
+- **Extraction:** `substring(int begin)`, `substring(int begin, int end)`
+- **Modification (returns new String):** `concat(...)`, `replace(old, new)`, `replaceAll(regex, rep)`, `toUpperCase()`, `toLowerCase()`
+- **Whitespace & Empty Checks:** `trim()`, `strip()` (Java 11+), `isEmpty()` (`length() == 0`), `isBlank()` (Java 11+, whitespace-only is `true`)
+- **Splitting & Joining:** `split(regex)`, `String.join(delimiter, elements...)`, `String.valueOf(val)`
+
+---
+
+### 7. Quick Interview & Coding Tips
+
+- **Avoid `+` inside loops:** `s = s + ch` creates a new `String` object on every iteration (`O(n²)` time). Use `StringBuilder` instead (`O(n)`).
+- **Passwords:** Prefer `char[]` over `String` for passwords because `char[]` can be zeroed out immediately after use, while `String` stays in SCP/Heap until garbage collection.
+- **`null` vs Empty vs Blank:** `null` (no object) throws `NullPointerException` on method calls; `""` is empty (`isEmpty() == true`); `"   "` is not empty (`isEmpty() == false`) but is blank (`isBlank() == true`).
+
+---
 
 ## Code Links
 
@@ -83,7 +177,7 @@ public class Q2
 		System.out.print("enter the String: ");
 		String s = sc.nextLine();
 		String result = "";
-		String words[] = s.split(" ");
+		String words[] = s.trim().split("\\s+");
 		for(int i=0; i<words.length; i++)
 		{
 			String word = words[i];
@@ -97,7 +191,7 @@ public class Q2
             result = result + rev + " ";
 		}
 		
-		System.out.print("New String: "+result);
+		System.out.print("New String: " + result.trim());
 	}
 }
 ```
@@ -169,11 +263,26 @@ public class Q4
 	public static void main(String x[])
 	{
 		Scanner sc = new Scanner(System.in);
-		System.out.print("Enter String: ");
-		String s = sc.nextLine();
+		System.out.print("Enter String 1: ");
+		String s1 = sc.nextLine().replaceAll("\\s+", "").toLowerCase();
+		System.out.print("Enter String 2: ");
+		String s2 = sc.nextLine().replaceAll("\\s+", "").toLowerCase();
 		
+		if(s1.length() != s2.length())
+		{
+			System.out.print("Not Anagrams");
+			return;
+		}
 		
+		char[] a1 = s1.toCharArray();
+		char[] a2 = s2.toCharArray();
+		Arrays.sort(a1);
+		Arrays.sort(a2);
 		
+		if(Arrays.equals(a1, a2))
+			System.out.print("Anagrams");
+		else
+			System.out.print("Not Anagrams");
 	}
 }
 ```
@@ -184,15 +293,17 @@ public class Q4
 Write a Java program to remove duplicate characters from a string and print the unique string.
 
 *Example Input:* `"programming"`
-*Example Output:* `"progami"`
+*Example Output:* `"progamin"`
 
 ```java
 import java.util.*;
 public class Q5
- {
+{
     public static void main(String[] args) 
 	{
-		String s1 = "programming";
+		Scanner sc = new Scanner(System.in);
+		System.out.print("Enter String: ");
+		String s1 = sc.nextLine();
 		  
 		LinkedHashSet<Character> set = new LinkedHashSet<>();
 		   
@@ -201,13 +312,13 @@ public class Q5
 			set.add(s1.charAt(i));
 		}
 		   
-		String s2 = "";
+		StringBuilder s2 = new StringBuilder();
 		for(char c : set)
 		{
-			s2 = s2 + c;
+			s2.append(c);
 		}
 		
-       System.out.print(s2);
+		System.out.print(s2.toString());
     }
 }
 ```
@@ -384,12 +495,13 @@ public class Q10
 		Scanner sc = new Scanner(System.in);
 		System.out.print("enter string: ");
 		String s = sc.nextLine();
-		String words[] = s.split(" ");
+		String words[] = s.trim().split("\\s+");
 		int count=0;
 		for(int i=0; i<words.length; i++)
 		{
 			String w = words[i];
-			char last = w.charAt(w.length()-1);
+			if(w.isEmpty()) continue;
+			char last = Character.toLowerCase(w.charAt(w.length()-1));
 			if(last == 'a' || last == 'e' || last == 'i' || last == 'o' || last == 'u')
 				count++;
 		}
@@ -414,32 +526,28 @@ Fix one character at a time and rearrange remaining characters to generate all n
 import java.util.*;
 public class Q11 
 {
+    static void permute(String str, String ans)
+    {
+        if (str.length() == 0)
+        {
+            System.out.print(ans + " ");
+            return;
+        }
+
+        for (int i = 0; i < str.length(); i++)
+        {
+            char ch = str.charAt(i);
+            String remaining = str.substring(0, i) + str.substring(i + 1);
+            permute(remaining, ans + ch);
+        }
+    }
+
     public static void main(String[] args) 
 	{
 		Scanner sc = new Scanner(System.in);
 		System.out.print("enter string: ");
         String s = sc.nextLine();
-		
-        char ch[] = s.toCharArray();
-        List<String> list = new ArrayList<>();
-    
-        for(int i=0; i<ch.length; i++)
-        {
-            for(int j=0; j<ch.length; j++)
-            {
-               for(int k=0; k<ch.length; k++)
-                {
-                   if (i != j && j != k && i != k) 
-                   {
-                        String res = "" + ch[i] + ch[j] + ch[k];
-						System.out.print(res+" ");
-                        list.add(res);
-                   }
-                }
-             }
-        }
-        
-       // System.out.print(list);
+        permute(s, "");
     }
 }
 ```
@@ -503,16 +611,36 @@ public class Q13
 		System.out.print("enter string 2: ");
 		String s2 = sc.nextLine();
 		
-		HashSet<Character> set1 = new HashSet<>();
-		HashSet<Character> set2 = new HashSet<>();
+		if(s1.length() != s2.length())
+		{
+			System.out.print("Not Isomorphic");
+			return;
+		}
+		
+		Map<Character, Character> map1 = new HashMap<>();
+		Map<Character, Character> map2 = new HashMap<>();
+		boolean isIsomorphic = true;
 		
 		for(int i=0; i<s1.length(); i++)
-			set1.add(s1.charAt(i));
+		{
+			char c1 = s1.charAt(i);
+			char c2 = s2.charAt(i);
+			
+			if(map1.containsKey(c1) && map1.get(c1) != c2)
+			{
+				isIsomorphic = false;
+				break;
+			}
+			if(map2.containsKey(c2) && map2.get(c2) != c1)
+			{
+				isIsomorphic = false;
+				break;
+			}
+			map1.put(c1, c2);
+			map2.put(c2, c1);
+		}
 		
-		for(int i=0; i<s2.length(); i++)
-			set2.add(s2.charAt(i));
-		
-		if(set1.size() == set2.size())
+		if(isIsomorphic)
 			System.out.print("Isomorphic");
 		else
 			System.out.print("Not Isomorphic");
@@ -536,15 +664,22 @@ public class Q14
 	{
 		Scanner sc = new Scanner(System.in);
 		System.out.print("enter string: ");
-		String s = sc.next(); 
-		int k = 3;
-		String currentString = s.substring(0,k);
-		String max = currentString;
-		String min = currentString;
+		String s = sc.next();
+		System.out.print("enter K: ");
+		int k = sc.nextInt();
 		
-		for(int i=0; i<s.length(); i++)
+		if(k <= 0 || k > s.length())
 		{
-			currentString = currentString.substring(1,k)+s.charAt(i);
+			System.out.println("Invalid K");
+			return;
+		}
+		
+		String max = s.substring(0, k);
+		String min = s.substring(0, k);
+		
+		for(int i=1; i<=s.length()-k; i++)
+		{
+			String currentString = s.substring(i, i + k);
 		
 			if(max.compareTo(currentString) < 0)
 				max = currentString;
@@ -553,8 +688,8 @@ public class Q14
 				min = currentString;
 		}
 		
-		System.out.println("Max: "+max);
-		System.out.println("Min: "+min);
+		System.out.println("Smallest: " + min);
+		System.out.println("Largest: " + max);
 	}
 }
 ```
@@ -575,18 +710,17 @@ public class Q15
 	{
 		Scanner sc = new Scanner(System.in);
 		System.out.print("enter string: ");
-		String s = sc.next().toLowerCase();
+		String s = sc.nextLine();
 		
 		char ch[] = s.toCharArray();
 		int start = 0, end = ch.length-1;
 		while(start < end)
 		{
-		
-			if(!(ch[start] >= 'a' && ch[start] <= 'z'))
+			if(!Character.isLetter(ch[start]))
 			{
 				start++;
 			}
-			else if(!(ch[end] >= 'a' && ch[end] <= 'z'))
+			else if(!Character.isLetter(ch[end]))
 			{
 				end--;
 			}
@@ -602,7 +736,6 @@ public class Q15
 		
 		String s1 = new String(ch);
 		System.out.print("New String: "+s1);
-		
 	}
 }
 ```

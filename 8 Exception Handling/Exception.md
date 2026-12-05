@@ -1,6 +1,6 @@
 # Exception Handling in Java
 
-[Overview](#overview) | [Exception Hierarchy](#exception-hierarchy) | [Types of Exceptions](#types-of-exceptions) | [5 Keywords](#the-5-exception-handling-keywords) | [Common Exceptions](#common-built-in-exceptions) | [User-Defined Exceptions](#user-defined-custom-exceptions) | [Try-with-Resources](#try-with-resources-java-7) | [Rules & Comparisons](#important-rules--comparisons) | [Interview Questions](#interview-questions) | [Final Revision Points](#final-revision-points)
+[Overview](#overview) | [Exception Hierarchy](#exception-hierarchy) | [Types of Exceptions](#types-of-exceptions) | [5 Keywords](#the-5-exception-handling-keywords) | [Common Exceptions](#common-built-in-exceptions) | [User-Defined Exceptions](#user-defined-custom-exceptions) | [Try-with-Resources](#try-with-resources-java-7) | [Rules & Comparisons](#important-rules--comparisons) | [Interview Questions](#interview-questions) | [Final Revision Points](#final-revision-points) 
 
 ---
 

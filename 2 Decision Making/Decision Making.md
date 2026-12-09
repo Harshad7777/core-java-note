@@ -8,6 +8,7 @@
 - [5. Nested `if` Statement](#4-nested-if-statement)
 - [6. `switch` Statement](#5-switch-statement)
 - [7. Quick Summary](#quick-summary)
+- [8. Interview Questions](#interview-questions)
 
 ## Q. What is a Decision Making Statement?
 
@@ -277,6 +278,67 @@ public class VCAPP {
 - `else-if` → multiple conditions
 - nested `if` → condition inside condition
 - `switch` → fixed choices/menu-based logic
+
+---
+
+## Interview Questions
+
+### Q1. What are Decision Making statements in Java?
+
+Decision-making statements control the flow of execution by running specific code blocks based on whether a condition is `true` or `false` (`if`, `if-else`, `else-if` ladder, nested `if`, `switch`).
+
+### Q2. What is the difference between `if-else` and `else-if` ladder?
+
+- **`if-else`:** Used when there are only **two** choices (`true` or `false`).
+- **`else-if` ladder:** Used when there are **multiple** conditions to check in sequence; the first `true` block runs and the rest are skipped.
+
+### Q3. What is the difference between `if-else` and `switch`?
+
+| `if-else` | `switch` |
+| --- | --- |
+| Checks boolean expressions (`>`, `<`, `&&`, `\|\|`) | Matches a single variable/expression against fixed `case` values |
+| Supports ranges (`marks >= 80`) | Only supports exact equality matches |
+| Works with any boolean condition | Works with `byte`, `short`, `char`, `int`, `String`, `enum` |
+
+### Q4. What happens if `break` is missing inside a `switch` case?
+
+**Fall-through** occurs: once a matching `case` executes, Java continues executing all following `case` blocks until it hits a `break` or the end of the `switch`.
+
+### Q5. Which data types are allowed and NOT allowed in `switch`?
+
+- **Allowed:** `byte`, `short`, `char`, `int` (and their wrapper classes), `String` (Java 7+), `enum`.
+- **Not allowed:** `boolean`, `long`, `float`, `double`.
+
+### Q6. Is `default` mandatory in `switch`, and where can it be written?
+
+`default` is **optional**. It is usually placed at the end, though it can be placed anywhere inside `switch` (if placed in the middle without `break`, it will fall through to the next `case`).
+
+### Q7. What is the difference between `if-else` and the Ternary Operator (`?:`)?
+
+- **`?:` (Ternary):** Best for short, single-expression assignments (`String res = (n % 2 == 0) ? "Even" : "Odd";`).
+- **`if-else`:** Best for multi-line statements or complex logic.
+
+### Q8. What is the Dangling `else` problem?
+
+When nested `if` statements are written without `{ }` braces, an `else` always pairs with the **nearest preceding unmatched `if`**. Always use `{ }` braces to keep logic clear.
+
+### Q9. Why does `if (x = 5)` give a compile-time error in Java?
+
+Because `=` is assignment (returns `5`, an `int`), whereas Java's `if` condition strictly requires a **`boolean`** (`true` or `false`). Use `if (x == 5)`.
+
+### Q10. Output Question: What will this print?
+
+```java
+int n = 2;
+switch (n) {
+    case 1: System.out.print("One ");
+    case 2: System.out.print("Two ");
+    case 3: System.out.print("Three ");
+    default: System.out.print("Done");
+}
+```
+
+**Answer:** `Two Three Done` — because there is no `break` after `case 2`, execution falls through `case 3` and `default`.
 
 
 
